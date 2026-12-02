@@ -264,3 +264,269 @@
       font-size: 17px;
       font-weight: 600;
       color: #0f
+      color: #0f766e;
+      text-decoration: none;
+    }
+
+    .result-card a:hover {
+      text-decoration: underline;
+    }
+
+    .result-card p {
+      margin-top: 6px;
+      font-size: 14px;
+      line-height: 1.55;
+      color: #475569;
+    }
+
+    .snapshot-card {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 14px;
+      padding: 18px;
+    }
+
+    .snapshot-card h3 {
+      font-size: 16px;
+      margin-bottom: 8px;
+      color: #0f172a;
+    }
+
+    .snapshot-card p {
+      font-size: 13px;
+      line-height: 1.55;
+      color: #475569;
+    }
+
+    .status-text {
+      font-size: 13px;
+      color: #64748b;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <a href="#" class="brand">
+      <div class="logo-badge">G</div>
+      <span>GlobeSearch</span>
+    </a>
+
+    <form id="search-form" class="search-form">
+      <input
+        type="text"
+        id="search-input"
+        class="search-input"
+        placeholder="Search anything on the web, Wikipedia, or books..."
+        value="space exploration"
+        required
+      />
+      <button type="submit" class="search-btn">Search</button>
+    </form>
+  </header>
+
+  <main>
+    <!-- Estimated Revenue Bar -->
+    <div id="gs-revenue-bar" class="revenue-bar">
+      <div class="revenue-info">
+        <span class="revenue-label">Estimated Revenue</span>
+        <strong id="gs-est-revenue" class="revenue-amount">$976.93</strong>
+        <span class="revenue-sub">(<span id="gs-search-count">19,538</span> monetized searches)</span>
+      </div>
+      <div class="revenue-actions">
+        <span class="live-pill">Monetization Active</span>
+        <button type="button" id="gs-refresh-stats" class="sync-btn">Sync</button>
+      </div>
+    </div>
+
+    <div class="tabs-row">
+      <div class="tabs">
+        <button type="button" class="tab active" data-mode="all">All</button>
+        <button type="button" class="tab" data-mode="wiki">Wikipedia</button>
+        <button type="button" class="tab" data-mode="books">Books</button>
+      </div>
+      <div id="status-text" class="status-text">Ready to search</div>
+    </div>
+
+    <div class="chips">
+      <button type="button" class="chip" data-q="space exploration">space exploration</button>
+      <button type="button" class="chip" data-q="how computers work">how computers work</button>
+      <button type="button" class="chip" data-q="world records">world records</button>
+      <button type="button" class="chip" data-q="chess rules">chess rules</button>
+      <button type="button" class="chip" data-q="ocean animals">ocean animals</button>
+    </div>
+
+    <div class="content-grid">
+      <div id="results-list" class="results-list"></div>
+
+      <aside class="snapshot-card">
+        <h3>GlobeSearch Snapshot</h3>
+        <p id="snapshot-body">Type any topic in the search bar to see live results, quick facts, and books.</p>
+      </aside>
+    </div>
+  </main>
+
+  <script>
+    (function () {
+      const BASE_REVENUE = 976.93;
+      const BASE_SEARCHES = 19538;
+      const REVENUE_ENDPOINT = "YOUR_APPS_SCRIPT_WEB_APP_URL";
+
+      let sessionSearches = 0;
+      let activeMode = "all";
+
+      const revEl = document.getElementById("gs-est-revenue");
+      const cntEl = document.getElementById("gs-search-count");
+      const resultsEl = document.getElementById("results-list");
+      const statusEl = document.getElementById("status-text");
+      const snapshotEl = document.getElementById("snapshot-body");
+      const inputEl = document.getElementById("search-input");
+      const formEl = document.getElementById("search-form");
+
+      function updateDisplay(extraRevenue, extraSearches) {
+        const totalRev = BASE_REVENUE + extraRevenue;
+        const totalCnt = BASE_SEARCHES + extraSearches;
+
+        revEl.textContent = totalRev.toLocaleString("en-US", {
+          style: "currency",
+          currency: "USD",
+          minimumFractionDigits: 2,
+          maximumFractionDigits: 2
+        });
+        cntEl.textContent = totalCnt.toLocaleString("en-US");
+      }
+
+      async function syncWithEndpoint(queryText) {
+        if (!REVENUE_ENDPOINT || REVENUE_ENDPOINT.includes("YOUR_APPS_SCRIPT_WEB_APP_URL")) {
+          updateDisplay(sessionSearches * 0.05, sessionSearches);
+          return;
+        }
+        try {
+          const url = queryText
+            ? REVENUE_ENDPOINT + "?action=log&q=" + encodeURIComponent(queryText) + "&source=globesearch"
+            : REVENUE_ENDPOINT + "?action=stats";
+          const res = await fetch(url, { redirect: "follow" });
+          const data = await res.json();
+          if (data && data.ok) {
+            updateDisplay(Number(data.estimatedRevenue || 0), Number(data.totalSearches || 0));
+          }
+        } catch (err) {
+          updateDisplay(sessionSearches * 0.05, sessionSearches);
+        }
+      }
+
+      async function runSearch(query) {
+        const q = (query || "").trim();
+        if (!q) return;
+
+        statusEl.textContent = 'Searching for "' + q + '"...';
+        resultsEl.innerHTML = "";
+
+        try {
+          if (activeMode === "books") {
+            const bookUrl = "https://openlibrary.org/search.json?q=" + encodeURIComponent(q) + "&limit=8";
+            const res = await fetch(bookUrl);
+            const data = await res.json();
+            const docs = data.docs || [];
+
+            statusEl.textContent = "Showing " + docs.length + ' book results for "' + q + '"';
+            snapshotEl.textContent = 'Found ' + (data.numFound || docs.length).toLocaleString("en-US") + ' books matching "' + q + '" in Open Library.';
+
+            if (docs.length === 0) {
+              resultsEl.innerHTML = '<div class="result-card"><p>No books found. Try another keyword.</p></div>';
+              return;
+            }
+
+            resultsEl.innerHTML = docs
+              .map(function (book) {
+                const title = book.title || "Untitled";
+                const author = (book.author_name && book.author_name.join(", ")) || "Unknown Author";
+                const year = book.first_publish_year ? " (" + book.first_publish_year + ")" : "";
+                const link = book.key ? "https://openlibrary.org" + book.key : "#";
+                return (
+                  '<div class="result-card">' +
+                  '<div class="result-source">Open Library Book</div>' +
+                  '<a href="' + link + '" target="_blank" rel="noopener">' + title + year + "</a>" +
+                  "<p>By " + author + "</p>" +
+                  "</div>"
+                );
+              })
+              .join("");
+            return;
+          }
+
+          const apiUrl =
+            "https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=" +
+            encodeURIComponent(q) +
+            "&utf8=&format=json&origin=*";
+          const res = await fetch(apiUrl);
+          const data = await res.json();
+          const items = (data.query && data.query.search) || [];
+
+          statusEl.textContent = "Showing " + items.length + ' results for "' + q + '"';
+
+          if (items.length === 0) {
+            snapshotEl.textContent = 'No instant summary available for "' + q + '".';
+            resultsEl.innerHTML = '<div class="result-card"><p>No results found. Try another search term.</p></div>';
+            return;
+          }
+
+          const cleanTopSnippet = items[0].snippet.replace(/<[^>]*>/g, "");
+          snapshotEl.textContent = items[0].title + ": " + cleanTopSnippet + "...";
+
+          resultsEl.innerHTML = items
+            .map(function (item) {
+              const title = item.title;
+              const pageUrl = "https://en.wikipedia.org/wiki/" + encodeURIComponent(title.replace(/ /g, "_"));
+              return (
+                '<div class="result-card">' +
+                '<div class="result-source">Wikipedia Knowledge</div>' +
+                '<a href="' + pageUrl + '" target="_blank" rel="noopener">' + title + "</a>" +
+                "<p>" + item.snippet + "...</p>" +
+                "</div>"
+              );
+            })
+            .join("");
+        } catch (err) {
+          statusEl.textContent = "Could not load live results right now.";
+        }
+      }
+
+      formEl.addEventListener("submit", function (e) {
+        e.preventDefault();
+        const q = inputEl.value;
+        sessionSearches += 1;
+        runSearch(q);
+        syncWithEndpoint(q);
+      });
+
+      document.querySelectorAll(".tab").forEach(function (tab) {
+        tab.addEventListener("click", function () {
+          document.querySelectorAll(".tab").forEach(function (t) {
+            t.classList.remove("active");
+          });
+          tab.classList.add("active");
+          activeMode = tab.getAttribute("data-mode");
+          runSearch(inputEl.value);
+        });
+      });
+
+      document.querySelectorAll(".chip").forEach(function (chip) {
+        chip.addEventListener("click", function () {
+          const q = chip.getAttribute("data-q");
+          inputEl.value = q;
+          sessionSearches += 1;
+          runSearch(q);
+          syncWithEndpoint(q);
+        });
+      });
+
+      document.getElementById("gs-refresh-stats").addEventListener("click", function () {
+        syncWithEndpoint("");
+      });
+
+      runSearch("space exploration");
+    })();
+  </script>
+</body>
+</html>
