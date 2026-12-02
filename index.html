@@ -1,0 +1,620 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GlobeSearch</title>
+  <meta name="theme-color" content="#0f766e" />
+  <link rel="manifest" href="manifest.json" />
+  <style>
+    :root {
+      --bg: #f6f5f0;
+      --surface: #ffffff;
+      --surface-alt: #efede6;
+      --ink: #172026;
+      --muted: #5c6b73;
+      --accent: #0f766e;
+      --accent-dark: #115e59;
+      --accent-soft: #ccfbf1;
+      --warm: #d97706;
+      --warm-soft: #fef3c7;
+      --border: #ddd9ce;
+      --radius: 14px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.5;
+    }
+
+    a {
+      color: var(--accent-dark);
+      text-decoration: none;
+    }
+
+    a:hover {
+      text-decoration: underline;
+    }
+
+    .topbar {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      padding: 12px 18px;
+    }
+
+    .topbar-inner {
+      max-width: 1120px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 800;
+      font-size: 1.2rem;
+      color: var(--ink);
+    }
+
+    .brand-badge {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, var(--accent), var(--warm));
+      color: #fff;
+      display: grid;
+      place-items: center;
+      font-size: 1rem;
+    }
+
+    .search-form {
+      flex: 1 1 320px;
+      display: flex;
+      gap: 8px;
+    }
+
+    .search-input {
+      flex: 1;
+      padding: 11px 16px;
+      border: 1.5px solid var(--border);
+      border-radius: 999px;
+      font-size: 1rem;
+      background: var(--bg);
+      color: var(--ink);
+      outline: none;
+    }
+
+    .search-input:focus {
+      border-color: var(--accent);
+      background: var(--surface);
+    }
+
+    .btn {
+      padding: 10px 18px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink);
+      font-weight: 600;
+      font-size: 0.92rem;
+      cursor: pointer;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+
+    .btn-primary:hover {
+      background: var(--accent-dark);
+    }
+
+    .btn:hover {
+      background: var(--surface-alt);
+    }
+
+    .btn-primary:hover {
+      background: var(--accent-dark);
+    }
+
+    .tabs-bar {
+      max-width: 1120px;
+      margin: 14px auto 0;
+      padding: 0 18px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .tabs {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .tab {
+      padding: 6px 14px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--muted);
+      font-weight: 600;
+      font-size: 0.88rem;
+      cursor: pointer;
+    }
+
+    .tab.active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent-dark);
+    }
+
+    .status-text {
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+
+    .main-grid {
+      max-width: 1120px;
+      margin: 16px auto 48px;
+      padding: 0 18px;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 320px;
+      gap: 20px;
+      align-items: start;
+    }
+
+    @media (max-width: 860px) {
+      .main-grid {
+        grid-template-columns: 1fr;
+      }
+      .knowledge-card {
+        order: -1;
+      }
+    }
+
+    .quick-topics {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .chip {
+      padding: 5px 12px;
+      border-radius: 999px;
+      background: var(--surface-alt);
+      color: var(--ink);
+      font-size: 0.84rem;
+      border: none;
+      cursor: pointer;
+    }
+
+    .chip:hover {
+      background: var(--warm-soft);
+    }
+
+    .result-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px 18px;
+      margin-bottom: 12px;
+    }
+
+    .result-source {
+      display: inline-block;
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--surface-alt);
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    .result-title {
+      margin: 2px 0 6px;
+      font-size: 1.12rem;
+    }
+
+    .result-url {
+      font-size: 0.82rem;
+      color: var(--accent-dark);
+      margin-bottom: 8px;
+      word-break: break-all;
+    }
+
+    .result-snippet {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.94rem;
+    }
+
+    .knowledge-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+    }
+
+    .knowledge-card h2 {
+      margin: 0 0 8px;
+      font-size: 1.15rem;
+    }
+
+    .knowledge-card p {
+      margin: 0 0 12px;
+      color: var(--muted);
+      font-size: 0.92rem;
+    }
+
+    .knowledge-img {
+      width: 100%;
+      max-height: 180px;
+      object-fit: cover;
+      border-radius: 10px;
+      margin-bottom: 12px;
+      display: none;
+    }
+
+    .empty-box {
+      background: var(--surface);
+      border: 1px dashed var(--border);
+      border-radius: var(--radius);
+      padding: 24px;
+      text-align: center;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="#" id="homeReset">
+        <span class="brand-badge">G</span>
+        <span>GlobeSearch</span>
+      </a>
+      <form class="search-form" id="searchForm">
+        <input
+          type="search"
+          id="searchInput"
+          class="search-input"
+          placeholder="Search anything on the web, Wikipedia, or books..."
+          autocomplete="off"
+          required
+        />
+        <button type="submit" class="btn btn-primary">Search</button>
+      </form>
+      <button type="button" class="btn" id="installBtn" style="display:none;">Install App</button>
+    </div>
+  </header>
+
+  <div class="tabs-bar">
+    <div class="tabs" role="tablist">
+      <button type="button" class="tab active" data-filter="all">All</button>
+      <button type="button" class="tab" data-filter="wiki">Wikipedia</button>
+      <button type="button" class="tab" data-filter="web">Instant Web</button>
+      <button type="button" class="tab" data-filter="books">Books</button>
+    </div>
+    <div class="status-text" id="statusText">Ready to search</div>
+  </div>
+
+  <main class="main-grid">
+    <section id="resultsColumn">
+      <div class="quick-topics" id="quickTopics">
+        <button type="button" class="chip" data-q="space exploration">space exploration</button>
+        <button type="button" class="chip" data-q="how computers work">how computers work</button>
+        <button type="button" class="chip" data-q="world records">world records</button>
+        <button type="button" class="chip" data-q="chess rules">chess rules</button>
+        <button type="button" class="chip" data-q="ocean animals">ocean animals</button>
+      </div>
+      <div id="resultsList"></div>
+    </section>
+
+    <aside class="knowledge-card" id="knowledgeCard">
+      <img id="knowledgeImg" class="knowledge-img" alt="" />
+      <h2 id="knowledgeTitle">GlobeSearch Snapshot</h2>
+      <p id="knowledgeSummary">Type any topic in the search bar to see live results, quick facts, and books.</p>
+      <a id="knowledgeLink" href="https://en.wikipedia.org" target="_blank" rel="noopener noreferrer" style="display:none;">Read more</a>
+    </aside>
+  </main>
+
+  <script>
+    const searchForm = document.getElementById("searchForm");
+    const searchInput = document.getElementById("searchInput");
+    const resultsList = document.getElementById("resultsList");
+    const statusText = document.getElementById("statusText");
+    const filterTabs = document.querySelectorAll(".tab");
+    const quickTopics = document.getElementById("quickTopics");
+    const homeReset = document.getElementById("homeReset");
+    const installBtn = document.getElementById("installBtn");
+
+    const knowledgeImg = document.getElementById("knowledgeImg");
+    const knowledgeTitle = document.getElementById("knowledgeTitle");
+    const knowledgeSummary = document.getElementById("knowledgeSummary");
+    const knowledgeLink = document.getElementById("knowledgeLink");
+
+    let currentFilter = "all";
+    let allResults = [];
+    let deferredPrompt = null;
+
+    window.addEventListener("beforeinstallprompt", (e) => {
+      e.preventDefault();
+      deferredPrompt = e;
+      installBtn.style.display = "inline-block";
+    });
+
+    installBtn.addEventListener("click", async () => {
+      if (!deferredPrompt) return;
+      deferredPrompt.prompt();
+      await deferredPrompt.userChoice;
+      deferredPrompt = null;
+      installBtn.style.display = "none";
+    });
+
+    function escapeHtml(str = "") {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function stripHtml(html = "") {
+      const div = document.createElement("div");
+      div.innerHTML = html;
+      return div.textContent || div.innerText || "";
+    }
+
+    function getFallbackResults(query) {
+      const q = encodeURIComponent(query);
+      return [
+        {
+          type: "web",
+          source: "Web Search",
+          title: `Search Wikipedia for "${query}"`,
+          url: `https://en.wikipedia.org/wiki/Special:Search?search=${q}`,
+          snippet: `Browse encyclopedia articles, summaries, and references related to ${query}.`
+        },
+        {
+          type: "web",
+          source: "Web Search",
+          title: `Look up "${query}" on DuckDuckGo`,
+          url: `https://duckduckgo.com/?q=${q}`,
+          snippet: `Open broader web results and quick answers for ${query}.`
+        },
+        {
+          type: "books",
+          source: "Open Library",
+          title: `Books & Guides about "${query}"`,
+          url: `https://openlibrary.org/search?q=${q}`,
+          snippet: `Find books, textbooks, and reading lists mentioning ${query}.`
+        }
+      ];
+    }
+
+    async function fetchWiki(query) {
+      const url = `https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(query)}&format=json&origin=*&srlimit=5`;
+      const res = await fetch(url);
+      if (!res.ok) throw new Error("Wiki failed");
+      const data = await res.json();
+      const items = (data.query && data.query.search) || [];
+      return items.map((item) => ({
+        type: "wiki",
+        source: "Wikipedia",
+        title: item.title,
+        url: `https://en.wikipedia.org/wiki/${encodeURIComponent(item.title.replace(/ /g, "_"))}`,
+        snippet: stripHtml(item.snippet) + "..."
+      }));
+    }
+
+    async function fetchWikiSummary(title) {
+      try {
+        const url = `https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(title.replace(/ /g, "_"))}`;
+        const res = await fetch(url);
+        if (!res.ok) return null;
+        return await res.json();
+      } catch {
+        return null;
+      }
+    }
+
+    async function fetchDuckDuckGo(query) {
+      const url = `https://api.duckduckgo.com/?q=${encodeURIComponent(query)}&format=json&no_html=1&skip_disambig=1`;
+      const res = await fetch(url);
+      if (!res.ok) throw new Error("DDG failed");
+      const data = await res.json();
+      const out = [];
+
+      if (data.AbstractText && data.AbstractURL) {
+        out.push({
+          type: "web",
+          source: "Instant Answer",
+          title: data.Heading || query,
+          url: data.AbstractURL,
+          snippet: data.AbstractText
+        });
+      }
+
+      if (Array.isArray(data.RelatedTopics)) {
+        for (const topic of data.RelatedTopics.slice(0, 4)) {
+          if (topic.Text && topic.FirstURL) {
+            out.push({
+              type: "web",
+              source: "Related Web",
+              title: topic.Text.split(" - ")[0].slice(0, 75),
+              url: topic.FirstURL,
+              snippet: topic.Text
+            });
+          }
+        }
+      }
+      return out;
+    }
+
+    async function fetchBooks(query) {
+      const url = `https://openlibrary.org/search.json?q=${encodeURIComponent(query)}&limit=4`;
+      const res = await fetch(url);
+      if (!res.ok) throw new Error("Books failed");
+      const data = await res.json();
+      const docs = data.docs || [];
+      return docs.map((doc) => ({
+        type: "books",
+        source: "Open Library",
+        title: doc.title || "Untitled Book",
+        url: doc.key ? `https://openlibrary.org${doc.key}` : "https://openlibrary.org",
+        snippet: `Author: ${(doc.author_name && doc.author_name.join(", ")) || "Unknown"}${doc.first_publish_year ? ` • First published ${doc.first_publish_year}` : ""}`
+      }));
+    }
+
+    function updateKnowledgeCard(query, summaryData) {
+      if (summaryData && summaryData.extract) {
+        knowledgeTitle.textContent = summaryData.title || query;
+        knowledgeSummary.textContent = summaryData.extract;
+        if (summaryData.content_urls && summaryData.content_urls.desktop && summaryData.content_urls.desktop.page) {
+          knowledgeLink.href = summaryData.content_urls.desktop.page;
+          knowledgeLink.style.display = "inline-block";
+        } else {
+          knowledgeLink.style.display = "none";
+        }
+        if (summaryData.thumbnail && summaryData.thumbnail.source) {
+          knowledgeImg.src = summaryData.thumbnail.source;
+          knowledgeImg.alt = summaryData.title || query;
+          knowledgeImg.style.display = "block";
+        } else {
+          knowledgeImg.style.display = "none";
+        }
+      } else {
+        knowledgeTitle.textContent = `Topic: ${query}`;
+        knowledgeSummary.textContent = `Showing search results and direct links for "${query}".`;
+        knowledgeImg.style.display = "none";
+        knowledgeLink.style.display = "none";
+      }
+    }
+
+    function renderResults() {
+      const filtered = currentFilter === "all"
+        ? allResults
+        : allResults.filter((item) => item.type === currentFilter);
+
+      if (!filtered.length) {
+        resultsList.innerHTML = `<div class="empty-box">No results in this tab. Try another tab or search a different phrase.</div>`;
+        return;
+      }
+
+      resultsList.innerHTML = filtered
+        .map(
+          (item) => `
+          <article class="result-card">
+            <span class="result-source">${escapeHtml(item.source)}</span>
+            <h3 class="result-title">
+              <a href="${escapeHtml(item.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(item.title)}</a>
+            </h3>
+            <div class="result-url">${escapeHtml(item.url)}</div>
+            <p class="result-snippet">${escapeHtml(item.snippet)}</p>
+          </article>
+        `
+        )
+        .join("");
+    }
+
+    async function runSearch(rawQuery) {
+      const query = rawQuery.trim();
+      if (!query) return;
+
+      const startTime = performance.now();
+      statusText.textContent = `Searching for "${query}"...`;
+      resultsList.innerHTML = `<div class="empty-box">Loading results...</div>`;
+
+      const [wikiRes, ddgRes, booksRes] = await Promise.allSettled([
+        fetchWiki(query),
+        fetchDuckDuckGo(query),
+        fetchBooks(query)
+      ]);
+
+      const combined = [];
+      if (ddgRes.status === "fulfilled") combined.push(...ddgRes.value);
+      if (wikiRes.status === "fulfilled") combined.push(...wikiRes.value);
+      if (booksRes.status === "fulfilled") combined.push(...booksRes.value);
+
+      allResults = combined.length ? combined : getFallbackResults(query);
+
+      const topWikiTitle =
+        (wikiRes.status === "fulfilled" && wikiRes.value[0] && wikiRes.value[0].title) || query;
+      const summary = await fetchWikiSummary(topWikiTitle);
+      updateKnowledgeCard(query, summary);
+
+      const elapsed = ((performance.now() - startTime) / 1000).toFixed(2);
+      statusText.textContent = `${allResults.length} results for "${query}" (${elapsed}s)`;
+      renderResults();
+    }
+
+    searchForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      runSearch(searchInput.value);
+    });
+
+    filterTabs.forEach((tab) => {
+      tab.addEventListener("click", () => {
+        filterTabs.forEach((t) => t.classList.remove("active"));
+        tab.classList.add("active");
+        currentFilter = tab.dataset.filter;
+        renderResults();
+      });
+    });
+
+    quickTopics.addEventListener("click", (e) => {
+      const btn = e.target.closest(".chip");
+      if (!btn) return;
+      searchInput.value = btn.dataset.q;
+      runSearch(btn.dataset.q);
+    });
+
+    homeReset.addEventListener("click", (e) => {
+      e.preventDefault();
+      searchInput.value = "";
+      currentFilter = "all";
+      filterTabs.forEach((t) => t.classList.toggle("active", t.dataset.filter === "all"));
+      runSearch("space exploration");
+    });
+
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        const swCode = `
+          self.addEventListener("install", (event) => {
+            self.skipWaiting();
+          });
+          self.addEventListener("activate", (event) => {
+            event.waitUntil(self.clients.claim());
+          });
+        `;
+        const blob = new Blob([swCode], { type: "application/javascript" });
+        const swUrl = URL.createObjectURL(blob);
+        navigator.serviceWorker.register(swUrl).catch(() => {});
+      });
+    }
+
+    runSearch("space exploration");
+  </script>
+</body>
+</html>
