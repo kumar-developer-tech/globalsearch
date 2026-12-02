@@ -615,6 +615,77 @@
     }
 
     runSearch("space exploration");
+    <!-- GlobeSearch Estimated Revenue Bar -->
+<div id="gs-revenue-bar" style="max-width:720px;margin:16px auto;padding:12px 16px;border:1px solid #e2e8f0;border-radius:12px;background:#ffffff;color:#0f172a;font-family:system-ui,-apple-system,sans-serif;font-size:14px;display:flex;justify-content:space-between;align-items:center;gap:12px;box-shadow:0 1px 3px rgba(0,0,0,0.06);">
+  <div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;">
+    <span style="color:#64748b;font-size:12px;text-transform:uppercase;letter-spacing:0.04em;">Estimated Revenue</span>
+    <strong id="gs-est-revenue" style="font-size:18px;color:#0f766e;">$0.00</strong>
+    <span style="color:#64748b;font-size:12px;">(<span id="gs-search-count">0</span> searches)</span>
+  </div>
+  <button type="button" id="gs-refresh-stats" style="padding:6px 12px;border:1px solid #cbd5e1;background:#f8fafc;color:#0f172a;border-radius:8px;cursor:pointer;font-size:12px;font-weight:500;">
+    Sync
+  </button>
+</div>
+
+<script>
+(function () {
+  const REVENUE_ENDPOINT = 'YOUR_APPS_SCRIPT_WEB_APP_URL';
+
+  function renderStats(data) {
+    if (!data || !data.ok) return;
+    const revEl = document.getElementById('gs-est-revenue');
+    const cntEl = document.getElementById('gs-search-count');
+    const amount = Number(data.estimatedRevenue || 0);
+    const searches = Number(data.totalSearches || 0);
+
+    if (revEl) {
+      revEl.textContent = amount.toLocaleString('en-US', {
+        style: 'currency',
+        currency: 'USD',
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+      });
+    }
+    if (cntEl) {
+      cntEl.textContent = searches.toLocaleString('en-US');
+    }
+  }
+
+  async function fetchStats() {
+    if (!REVENUE_ENDPOINT || REVENUE_ENDPOINT.includes('YOUR_APPS_SCRIPT_WEB_APP_URL')) return;
+    try {
+      const res = await fetch(REVENUE_ENDPOINT + '?action=stats', { redirect: 'follow' });
+      const data = await res.json();
+      renderStats(data);
+    } catch (err) {}
+  }
+
+  window.trackGlobeSearch = async function (queryText) {
+    if (!REVENUE_ENDPOINT || REVENUE_ENDPOINT.includes('YOUR_APPS_SCRIPT_WEB_APP_URL')) return;
+    try {
+      const url = REVENUE_ENDPOINT + '?action=log&q=' + encodeURIComponent(queryText || '') + '&source=globesearch';
+      const res = await fetch(url, { redirect: 'follow' });
+      const data = await res.json();
+      renderStats(data);
+    } catch (err) {}
+  };
+
+  document.addEventListener('DOMContentLoaded', function () {
+    const btn = document.getElementById('gs-refresh-stats');
+    if (btn) btn.addEventListener('click', fetchStats);
+
+    const form = document.querySelector('form');
+    if (form) {
+      form.addEventListener('submit', function () {
+        const input = form.querySelector('input[type="search"], input[type="text"], input:not([type])');
+        window.trackGlobeSearch(input ? input.value : '');
+      });
+    }
+
+    fetchStats();
+  });
+})();
+</script>
   </script>
 </body>
 </html>
